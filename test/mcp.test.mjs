@@ -23,6 +23,14 @@ test('MCP handshake, side panel metadata, UI resource and safe validation',async
  const resource=await call('resources/read',{uri:panel._meta.ui.resourceUri});
  assert.equal(resource.result.contents[0].mimeType,'text/html;profile=mcp-app');
  assert.match(resource.result.contents[0].text,/ui\/initialize/);
+ const teamPanel=tools.find(t=>t.name==='open_team_console');
+ assert.equal(teamPanel._meta['com.google.antigravity/ui'].entrypoints[0].type,'aux_pane');
+ const teamResource=await call('resources/read',{uri:teamPanel._meta.ui.resourceUri});
+ assert.match(teamResource.result.contents[0].text,/AI Team/);
+ const providerList=await call('tools/call',{name:'list_providers',arguments:{}});
+ assert.equal(providerList.result.structuredContent.providers.length,5);
+ const teamRejected=await call('tools/call',{name:'start_team',arguments:{brief:'hi',providers:['openai','grok'],lead:'openai',consent:false}});
+ assert.equal(teamRejected.result.isError,true);assert.match(teamRejected.result.content[0].text,/Confirm/);
  const list=await call('tools/call',{name:'list_tasks',arguments:{}});
  assert.deepEqual(list.result.structuredContent.tasks,[]);
  const rejected=await call('tools/call',{name:'dispatch_task',arguments:{engine:'codex',prompt:'hi'}});
@@ -31,8 +39,10 @@ test('MCP handshake, side panel metadata, UI resource and safe validation',async
  assert.equal(invalid.result.isError,true);
 });
 test('single-file UI JavaScript compiles',async()=>{
- const html=await readFile(new URL('../ui/console.html',import.meta.url),'utf8');
+ for(const name of ['console','team']){
+ const html=await readFile(new URL('../ui/'+name+'.html',import.meta.url),'utf8');
  const js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
  assert.doesNotThrow(()=>new vm.Script(js));
  assert.doesNotMatch(html,/<script\s+src=/i);
+ }
 });

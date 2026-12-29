@@ -2,9 +2,13 @@
 
 **Native MCP App side panel for Antigravity: dispatch, steer and monitor Codex CLI / DeepSeek Harness concurrently (zero CDP).**
 
-> Early developer preview (v0.1.0). No affiliation with Google, OpenAI or DeepSeek.
+> Experimental multi-AI development branch (v0.2.0-dev.0). No affiliation with Google, OpenAI or DeepSeek.
 
 Dispatch Console is a local, dependency-free Node.js MCP server and a single-file interface embedded in the Antigravity App through the official MCP Apps extension. It does not connect to a browser debugging port, patch the application, inject into its DOM, or start an HTTP listener.
+
+## AI Team (experimental)
+
+Coordinate OpenAI, Gemini, Grok, Claude and DeepSeek API advisers, collect independent proposals, synthesize them with a selected lead, and optionally dispatch a human-reviewed plan to a local worker. The team does not autonomously edit code together yet. Provider access requires individual API credentials and explicit consent; see [setup and limits](docs/MULTI_AI.md). No live provider or real Antigravity validation has been completed.
 
 ## What works in the initial implementation
 
@@ -70,7 +74,7 @@ flowchart LR
 
 Local execution is inherently privileged. Only install in a trusted host. The dispatcher uses canonical path checks, explicit root configuration, bounded concurrency, no shell expansion, and fail-closed approval handling. This is not an OS sandbox: the actual worker's permissions, network access, external tools and filesystem reads depend on its own configuration. Codex uses workspace-write and no escalations; DSH honors its configured permission policy. Review each worker's policy before execution. The dispatcher never supplies tokens or requests unrestricted access.
 
-Prompts and event text may contain sensitive content. They are exposed to the MCP host, retained in bounded memory, and not uploaded by this project. The workers may send prompts and context to their configured providers. Cancellation can leave file modifications in place. Stopped or failed workers are not automatically replayed.
+Prompts and event text may contain sensitive content. They are exposed to the MCP host, retained in bounded memory, and not uploaded by the local dispatcher itself. The optional AI Team sends explicitly approved briefs and proposals to selected external APIs. The workers may send prompts and context to their configured providers. Cancellation can leave file modifications in place. Stopped or failed workers are not automatically replayed.
 
 The server and bridge are implemented from public protocol documentation, with local automated tests using simulated native workers. A real Antigravity installation and authenticated provider run have not been validated in this development environment. Do not treat this as production software.
 

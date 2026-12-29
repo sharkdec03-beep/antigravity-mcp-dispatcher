@@ -10,7 +10,8 @@ export class Peer extends EventEmitter {
     this.jsonrpc = jsonrpc;
     this.closed = false;
     this.buffer = '';
-    this.child = spawn(command, args, { cwd, shell: false, stdio: ['pipe','pipe','pipe'], windowsHide: true });
+    const env=Object.fromEntries(Object.entries(process.env).filter(([name])=>!name.toUpperCase().startsWith('DISPATCHER_TEAM_')));
+    this.child = spawn(command, args, { cwd, env, shell: false, stdio: ['pipe','pipe','pipe'], windowsHide: true });
     this.child.stdout.setEncoding('utf8');
     this.child.stdout.on('data', chunk => {
       this.buffer += chunk;
