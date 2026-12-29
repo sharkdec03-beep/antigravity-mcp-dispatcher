@@ -1,0 +1,12 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "mcp-dispatcher",
+  "displayName": "Dispatch Console",
+  "version": "0.1.0",
+  "description": "Launch, control and monitor local Codex and DeepSeek Harness sessions from a native MCP Apps side panel, without browser automation or app patching.",
+  "author": "sharkdec03-beep",
+  "repository": "https://github.com/sharkdec03-beep/antigravity-mcp-dispatcher",
+  "license": "MIT",
+  "keywords": ["codex", "deepseek-harness", "mcp-app", "antigravity"],
+  "suggestedPrompts": ["Open the Dispatch Console", "List my running coding tasks"]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "antigravity-mcp-dispatcher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Native MCP App dispatcher for Codex and DeepSeek Harness",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check src/server.mjs && node --check src/dispatcher.mjs && node --check src/rpc.mjs && node --check src/adapters.mjs && node --test test/*.test.mjs"
+  },
+  "license": "MIT"
+}

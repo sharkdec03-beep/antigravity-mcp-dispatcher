@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dispatch Console</title>
+<style>
+:root{color-scheme:light dark;--bg:#14171e;--surface:#1d212b;--line:#333b4c;--fg:#f1f4f9;--muted:#aeb9ca;--accent:#a6f2be;--ink:#102917;--danger:#ffc9c0;font:14px system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}
+:root[data-theme=light]{--bg:#f5f6f8;--surface:#fff;--line:#d5dae4;--fg:#1e293b;--muted:#4c596e;--accent:#235d46;--ink:#fff;--danger:#a02424}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);margin:0;padding:18px;min-width:250px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+h1{font-size:22px;letter-spacing:-.04em;margin:0}h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 12px;color:var(--muted)}
+small,.muted{color:var(--muted)}.connection{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:#b7a162}.connected .dot{background:#6acd89}
+.card{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px;margin-bottom:14px}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:14px}.metric{background:var(--surface);border:1px solid var(--line);padding:12px;border-radius:10px}.metric strong{font-size:23px;display:block;font-variant-numeric:tabular-nums}.metric span{font-size:12px;color:var(--muted)}
+label{display:block;margin:10px 0 5px;font-size:12px;color:var(--muted);font-weight:600}
+select,input,textarea,button{font:inherit;color:inherit;border-radius:8px}
+select,input,textarea{width:100%;background:var(--bg);border:1px solid var(--line);padding:10px}
+textarea{resize:vertical;min-height:86px}
+button{border:1px solid var(--line);background:var(--surface);padding:8px 12px;cursor:pointer;font-weight:600}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:var(--accent);color:var(--ink);border-color:transparent}.danger{color:var(--danger)}.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.grow{flex:1}.actions{display:flex;gap:8px;margin-top:12px}.actions button{flex:1}
+.notice{margin:0 0 12px;padding:10px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;font-size:12px;overflow-wrap:anywhere}
+.task-list{display:grid;gap:8px}.task{width:100%;text-align:left;padding:11px;background:var(--bg);border-radius:8px;overflow:hidden}.task.active{border-color:var(--accent)}
+.task .name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:7px}.status{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase}.status.running,.status.completed{color:var(--accent)}.status.failed,.status.cancelled{color:var(--danger)}
+.tag{text-transform:uppercase;font-size:10px;letter-spacing:.05em;color:var(--muted)}
+#log{max-height:320px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.logrow{margin:0 0 8px}.logrow b{color:var(--accent);font-weight:600;font-size:11px}
+.path{font:11px ui-monospace,monospace;overflow-wrap:anywhere;color:var(--muted);margin:8px 0 0}
+.hidden{display:none!important}#detailTitle{overflow-wrap:anywhere;margin:0;font-weight:700}
+</style>
+</head>
+<body>
+<header><h1>Dispatch Console</h1><div class="connection" id="connection"><span class="dot"></span><span id="connectionText">Connecting</span></div></header>
+<div class="metrics"><div class="metric"><strong id="running">—</strong><span>Active tasks</span></div><div class="metric"><strong id="done">—</strong><span>Completed</span></div></div>
+<div id="notice" class="notice" role="status">Waiting for MCP host.</div>
+<section class="card">
+  <h2>New task</h2>
+  <form id="launch">
+    <label for="engine">Executor</label><select id="engine"><option value="codex">Codex CLI</option><option value="dsh">DeepSeek Harness</option></select>
+    <label for="cwd">Workspace</label><input id="cwd" value="." placeholder="Relative to allowed root" autocomplete="off">
+    <div class="path" id="root"></div>
+    <label for="prompt">Task instructions</label><textarea id="prompt" required maxlength="20000" placeholder="What should the coding agent do?"></textarea>
+    <div class="actions"><button id="start" type="submit" class="primary" disabled>Dispatch task</button></div>
+  </form>
+</section>
+<section class="card">
+  <div class="row between"><h2 style="margin:0">Tasks</h2><button id="refresh" type="button" disabled>Refresh</button></div>
+  <div class="task-list" id="tasks" style="margin-top:12px"><small>No tasks yet.</small></div>
+</section>
+<section id="detail" class="card hidden">
+  <div class="row between"><h2 style="margin:0">Task stream</h2><span id="detailStatus" class="status"></span></div>
+  <p id="detailTitle"></p><p class="path" id="detailPath"></p>
+  <div id="log" role="log" aria-label="Task events" style="margin-top:12px"></div>
+  <form id="control">
+    <label for="steer">Follow-up</label><textarea id="steer" maxlength="20000" placeholder="Add instructions" style="min-height:60px"></textarea>
+    <small id="steerHint"></small>
+    <div class="actions"><button id="send" class="primary" type="submit" disabled>Send</button><button id="cancel" class="danger" type="button" disabled>Cancel task</button></div>
+  </form>
+</section>
+<script>
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  let connected=false,configured=false,selected=null,polling=false,cursor=0,logs=[],timer=null,busy=false;
+  const pending=new Map(); let requestId=0;
+  const notify=(method,params={})=>window.parent.postMessage({jsonrpc:'2.0',method,params},'*');
+  function rpc(method,params={}){
+    const id=++requestId;
+    return new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>{pending.delete(id);reject(new Error('Host request timed out; verify status before retrying.'));},20000);
+      pending.set(id,{resolve,reject,timeout});
+      window.parent.postMessage({jsonrpc:'2.0',id,method,params},'*');
+    });
+  }
+  function theme(ctx){
+    if(ctx?.theme==='light'||ctx?.theme==='dark') document.documentElement.dataset.theme=ctx.theme;
+  }
+  window.addEventListener('message',e=>{
+    // Only accept messages from the embedding parent. Payloads remain untrusted data.
+    if(e.source!==window.parent || !e.data || e.data.jsonrpc!=='2.0')return;
+    const m=e.data;
+    if(pending.has(m.id)){
+      const p=pending.get(m.id);pending.delete(m.id);clearTimeout(p.timeout);
+      if(m.error)p.reject(new Error(m.error.message||'Host error'));else p.resolve(m.result);
+    } else if(m.method==='ui/notifications/host-context-changed')theme(m.params);
+    else if(m.method==='ui/notifications/tool-result' && connected)void refresh();
+    else if(m.method==='ui/resource-teardown' && Object.hasOwn(m,'id')){
+      clearInterval(timer);window.parent.postMessage({jsonrpc:'2.0',id:m.id,result:{}},'*');
+    } else if(m.method && Object.hasOwn(m,'id')){
+      const response=m.method==='ping'?{result:{}}:{error:{code:-32601,message:'Method not supported'}};
+      window.parent.postMessage({jsonrpc:'2.0',id:m.id,...response},'*');
+    }
+  });
+  function notice(message){$('notice').textContent=message;$('notice').classList.toggle('hidden',!message);}
+  async function call(name,args={}){
+    const r=await rpc('tools/call',{name,arguments:args});
+    if(r?.isError)throw new Error(r.content?.find(c=>c.type==='text')?.text||'Tool failed');
+    if(r?.structuredContent)return r.structuredContent;
+    return JSON.parse(r.content.find(c=>c.type==='text').text);
+  }
+  const live=status=>['starting','running','cancelling'].includes(status);
+  function setConn(isConnected){
+    connected=isConnected;$('connection').classList.toggle('connected',connected);
+    $('connectionText').textContent=connected?'Connected':'Disconnected';
+    $('refresh').disabled=!connected;$('start').disabled=!connected||!configured||busy;
+  }
+  function renderTasks(data){
+    configured=data.configured;
+    $('root').textContent=data.root?'Root: '+data.root:'Configure a workspace root before dispatching.';
+    $('running').textContent=data.tasks.filter(t=>live(t.status)).length+' / '+data.maxActive;
+    $('done').textContent=data.tasks.filter(t=>t.status==='completed').length;
+    $('start').disabled=!connected||!configured||busy;
+    const container=$('tasks');container.replaceChildren();
+    if(!data.tasks.length){const el=document.createElement('small');el.textContent='No tasks yet.';container.append(el);}
+    for(const task of data.tasks){
+      const b=document.createElement('button');b.type='button';b.className='task'+(task.id===selected?' active':'');
+      const name=document.createElement('span');name.className='name';name.textContent=task.title;
+      const row=document.createElement('span');row.className='row between';
+      const engine=document.createElement('span');engine.className='tag';engine.textContent=task.engine;
+      const status=document.createElement('span');status.className='status '+task.status;status.textContent=task.status;
+      row.append(engine,status);b.append(name,row);
+      b.addEventListener('click',()=>{selected=task.id;cursor=0;logs=[];renderTasks(data);void refreshDetail().catch(e=>notice(e.message));});container.append(b);
+    }
+    if(selected&&!data.tasks.some(t=>t.id===selected)){selected=null;$('detail').classList.add('hidden');}
+  }
+  async function refreshDetail(){
+    if(!selected)return;
+    const id=selected,after=cursor;
+    const d=await call('inspect_task',{id,after});
+    if(selected!==id)return;
+    const seen=new Set(logs.map(e=>e.seq));for(const e of d.log||[])if(!seen.has(e.seq))logs.push(e);
+    logs=logs.slice(-500);cursor=Math.max(cursor,d.cursor||0);
+    $('detail').classList.remove('hidden');$('detailTitle').textContent=d.title;
+    $('detailPath').textContent=d.cwd;$('detailStatus').textContent=d.status;$('detailStatus').className='status '+d.status;
+    $('steerHint').textContent=d.engine==='codex'?'Sends to the active Codex turn.':'DSH queues follow-up for the next turn.';
+    $('send').disabled=d.status!=='running'||busy;
+    $('cancel').disabled=!['running','starting'].includes(d.status)||busy;
+    const box=$('log'),follow=box.scrollHeight-box.scrollTop-box.clientHeight<30;
+    box.replaceChildren();
+    for(const e of logs){const line=document.createElement('div');line.className='logrow';const tag=document.createElement('b');tag.textContent=e.kind+' ';line.append(tag,document.createTextNode(e.text));box.append(line);}
+    if(follow)box.scrollTop=box.scrollHeight;
+  }
+  async function refresh(){
+    if(!connected||polling)return;polling=true;
+    try{const data=await call('list_tasks');renderTasks(data);await refreshDetail();if(!busy)notice(configured?'':'Set the allowed workspace root in the plugin settings.');}
+    catch(e){notice(e.message);}finally{polling=false;}
+  }
+  async function action(fn){
+    if(busy)return;busy=true;$('start').disabled=$('send').disabled=$('cancel').disabled=true;
+    let error;try{await fn();notice('');}catch(e){error=e.message;}finally{busy=false;await refresh();if(error)notice(error);}
+  }
+  $('launch').addEventListener('submit',e=>{
+    e.preventDefault();
+    void action(async()=>{const t=await call('dispatch_task',{engine:$('engine').value,cwd:$('cwd').value,prompt:$('prompt').value});selected=t.id;cursor=0;logs=[];$('prompt').value='';});
+  });
+  $('control').addEventListener('submit',e=>{
+    e.preventDefault();const id=selected,prompt=$('steer').value;
+    if(!prompt.trim())return;
+    void action(async()=>{await call('steer_task',{id,prompt});$('steer').value='';});
+  });
+  $('cancel').addEventListener('click',()=>{const id=selected;void action(()=>call('cancel_task',{id}));});
+  $('refresh').addEventListener('click',()=>void refresh());
+  async function init(){
+    if(window.parent===window){notice('This console must be embedded in an MCP Apps host.');return;}
+    try{
+      const r=await rpc('ui/initialize',{appInfo:{name:'Dispatch Console',version:'0.1.0'},appCapabilities:{},protocolVersion:'2026-01-26'});
+      if(r.protocolVersion!=='2026-01-26')throw new Error('Unsupported MCP Apps protocol');
+      theme(r.hostContext);notify('ui/notifications/initialized');setConn(true);await refresh();timer=setInterval(refresh,1500);
+    }catch(e){setConn(false);notice(e.message);}
+  }
+  void init();
+})();
+</script>
+</body></html>

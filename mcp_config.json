@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "dispatcher": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/src/server.mjs"],
+      "env": {
+        "DISPATCHER_ROOT": "${DISPATCHER_WORKSPACE_ROOT}"
+      },
+      "variables": [
+        {
+          "name": "DISPATCHER_WORKSPACE_ROOT",
+          "title": "Allowed workspace root",
+          "description": "Absolute directory in which worker tasks are allowed to run. Choose a dedicated project directory, not your entire home directory."
+        }
+      ]
+    }
+  }
+}
