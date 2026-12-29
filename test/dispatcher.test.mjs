@@ -55,3 +55,13 @@ test('a missing executable fails without leaking concurrency slot',async t=>{
  await until(()=>d.inspect(b.id).status==='failed');
  const c=await d.dispatch({engine:'codex',prompt:'still works'});assert.ok(c.id);
 });
+test('dedicated team credential variables do not reach spawned worker',async t=>{
+ const {Peer}=await import('../src/rpc.mjs');
+ const key='DISPATCHER_TEAM_TEST_API_KEY',previous=process.env[key];
+ process.env[key]='fixture-secret-only';
+ try{
+  const code="const r=require('node:readline').createInterface({input:process.stdin});r.on('line',l=>{const m=JSON.parse(l);console.log(JSON.stringify({id:m.id,result:{inherited:Object.hasOwn(process.env,'DISPATCHER_TEAM_TEST_API_KEY')}}));})";
+  const p=new Peer(process.execPath,['-e',code],process.cwd());t.after(()=>p.close());
+  assert.deepEqual(await p.request('check'),{inherited:false});
+ }finally{if(previous===undefined)delete process.env[key];else process.env[key]=previous;}
+});

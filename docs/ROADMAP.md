@@ -8,6 +8,29 @@
 - [x] Explicit DSH next-turn follow-ups instead of unsupported live steering.
 - [x] Local-only transport and narrow path routing.
 
+## v0.2 — multi-AI research preview
+
+- [x] Fixture-tested API adapters and explicit provider consent.
+- [x] Independent parallel proposals, selected lead synthesis and reviewed handoff.
+- [x] Bound request time, output, session concurrency and memory history.
+- [ ] Real authenticated provider and Antigravity MCP Apps testing.
+- [ ] Durable state and isolated concurrent worktrees; review before integration.
+- [ ] Failure-injection, stress tests, accessibility and cross-platform CI.
+
+See the [v1.0 release tracker](https://github.com/sharkdec03-beep/antigravity-mcp-dispatcher/issues/1).
+
+## v0.3 — lead-first task collaboration preview
+
+- [x] Lead plans a validated dependency graph and assigns selected providers.
+- [x] Automatic/manual bounded parallelism and model allowlist selection.
+- [x] Dependency output sharing, failure blocking, final review and human-reviewed handoff.
+- [x] Request ID deduplication and opt-in local state snapshots; forced-process
+  interruption tested without automatic replay.
+- [x] 100 simulated mixed-provider workflow runs (700 fixture requests).
+- [ ] Real credentialed smoke tests for every provider and real Antigravity host.
+- [ ] Isolated autonomous implementation worktrees and explicit merge review.
+- [ ] Green cross-platform CI and final security/UX acceptance.
+
 ## Next milestones
 
 1. Run protocol fixtures and review failures; use them as the baseline for future edits.

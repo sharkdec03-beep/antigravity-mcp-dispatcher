@@ -2,9 +2,15 @@
 
 **Native MCP App side panel for Antigravity: dispatch, steer and monitor Codex CLI / DeepSeek Harness concurrently (zero CDP).**
 
-> Early developer preview (v0.1.0). No affiliation with Google, OpenAI or DeepSeek.
+> Experimental multi-AI development branch (v0.3.0-dev.0). No affiliation with Google, OpenAI or DeepSeek.
 
 Dispatch Console is a local, dependency-free Node.js MCP server and a single-file interface embedded in the Antigravity App through the official MCP Apps extension. It does not connect to a browser debugging port, patch the application, inject into its DOM, or start an HTTP listener.
+
+## AI Team (experimental)
+
+Choose a lead AI (OpenAI, Gemini, Grok, Claude or DeepSeek), select the team and model versions, and enter one project brief. The lead generates a validated dependency graph, assigns workers, and reviews completed deliverables. Automatic allocation scales to the workload; manual allocation sets 0–3 parallel instances per provider, up to six total per workflow. The team generates text/code deliverables, not direct edits to the repository. A human can review and dispatch the result to a local Codex/DSH worker.
+
+Provider access requires individual API credentials and explicit consent; see [setup and limits](docs/MULTI_AI.md). No live provider or real Antigravity validation has been completed. This branch is a development preview, not v1.0 stable. The [release gate tracker](https://github.com/sharkdec03-beep/antigravity-mcp-dispatcher/issues/1) remains open.
 
 ## What works in the initial implementation
 
@@ -17,7 +23,7 @@ Dispatch Console is a local, dependency-free Node.js MCP server and a single-fil
 | Cancellation | `turn/interrupt` | `session/cancel` |
 | Tool approvals | Denied by default | Rejected by default |
 
-The event stream includes assistant text, task status, selected tool lifecycle updates and usage where supplied. This preview is **not** a full terminal, a full transcript viewer, or a native session restore mechanism. Logs are bounded and kept only in memory for the lifetime of the MCP server. It does not show private model reasoning.
+The event stream includes assistant text, task status, selected tool lifecycle updates and usage where supplied. This preview is **not** a full terminal, a full transcript viewer, or a native session restore mechanism. Logs are bounded and kept only in memory for the lifetime of the MCP server. It does not show private model reasoning. AI Team workflow history has separate, opt-in local restart recovery.
 
 ## Install locally
 
@@ -31,6 +37,7 @@ Requirements:
 ```sh
 git clone https://github.com/sharkdec03-beep/antigravity-mcp-dispatcher.git
 cd antigravity-mcp-dispatcher
+# To try the experimental AI Team workflow, explicitly checkout feature/multi-ai-team.
 npm test
 agy plugin validate --strict .
 agy plugin install .
@@ -70,7 +77,7 @@ flowchart LR
 
 Local execution is inherently privileged. Only install in a trusted host. The dispatcher uses canonical path checks, explicit root configuration, bounded concurrency, no shell expansion, and fail-closed approval handling. This is not an OS sandbox: the actual worker's permissions, network access, external tools and filesystem reads depend on its own configuration. Codex uses workspace-write and no escalations; DSH honors its configured permission policy. Review each worker's policy before execution. The dispatcher never supplies tokens or requests unrestricted access.
 
-Prompts and event text may contain sensitive content. They are exposed to the MCP host, retained in bounded memory, and not uploaded by this project. The workers may send prompts and context to their configured providers. Cancellation can leave file modifications in place. Stopped or failed workers are not automatically replayed.
+Prompts and event text may contain sensitive content. They are exposed to the MCP host, retained in bounded memory, and not uploaded by the local dispatcher itself. The optional AI Team sends explicitly approved briefs and proposals to selected external APIs. The workers may send prompts and context to their configured providers. Cancellation can leave file modifications in place. Stopped or failed workers are not automatically replayed.
 
 The server and bridge are implemented from public protocol documentation, with local automated tests using simulated native workers. A real Antigravity installation and authenticated provider run have not been validated in this development environment. Do not treat this as production software.
 
