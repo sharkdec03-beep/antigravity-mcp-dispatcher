@@ -2,13 +2,15 @@
 
 **Native MCP App side panel for Antigravity: dispatch, steer and monitor Codex CLI / DeepSeek Harness concurrently (zero CDP).**
 
-> Experimental multi-AI development branch (v0.2.0-dev.0). No affiliation with Google, OpenAI or DeepSeek.
+> Experimental multi-AI development branch (v0.3.0-dev.0). No affiliation with Google, OpenAI or DeepSeek.
 
 Dispatch Console is a local, dependency-free Node.js MCP server and a single-file interface embedded in the Antigravity App through the official MCP Apps extension. It does not connect to a browser debugging port, patch the application, inject into its DOM, or start an HTTP listener.
 
 ## AI Team (experimental)
 
-Coordinate OpenAI, Gemini, Grok, Claude and DeepSeek API advisers, collect independent proposals, synthesize them with a selected lead, and optionally dispatch a human-reviewed plan to a local worker. The team does not autonomously edit code together yet. Provider access requires individual API credentials and explicit consent; see [setup and limits](docs/MULTI_AI.md). No live provider or real Antigravity validation has been completed.
+Choose a lead AI (OpenAI, Gemini, Grok, Claude or DeepSeek), select the team and model versions, and enter one project brief. The lead generates a validated dependency graph, assigns workers, and reviews completed deliverables. Automatic allocation scales to the workload; manual allocation sets 0–3 parallel instances per provider, up to six total per workflow. The team generates text/code deliverables, not direct edits to the repository. A human can review and dispatch the result to a local Codex/DSH worker.
+
+Provider access requires individual API credentials and explicit consent; see [setup and limits](docs/MULTI_AI.md). No live provider or real Antigravity validation has been completed. This branch is a development preview, not v1.0 stable. The [release gate tracker](https://github.com/sharkdec03-beep/antigravity-mcp-dispatcher/issues/1) remains open.
 
 ## What works in the initial implementation
 
@@ -21,7 +23,7 @@ Coordinate OpenAI, Gemini, Grok, Claude and DeepSeek API advisers, collect indep
 | Cancellation | `turn/interrupt` | `session/cancel` |
 | Tool approvals | Denied by default | Rejected by default |
 
-The event stream includes assistant text, task status, selected tool lifecycle updates and usage where supplied. This preview is **not** a full terminal, a full transcript viewer, or a native session restore mechanism. Logs are bounded and kept only in memory for the lifetime of the MCP server. It does not show private model reasoning.
+The event stream includes assistant text, task status, selected tool lifecycle updates and usage where supplied. This preview is **not** a full terminal, a full transcript viewer, or a native session restore mechanism. Logs are bounded and kept only in memory for the lifetime of the MCP server. It does not show private model reasoning. AI Team workflow history has separate, opt-in local restart recovery.
 
 ## Install locally
 
@@ -35,6 +37,7 @@ Requirements:
 ```sh
 git clone https://github.com/sharkdec03-beep/antigravity-mcp-dispatcher.git
 cd antigravity-mcp-dispatcher
+# To try the experimental AI Team workflow, explicitly checkout feature/multi-ai-team.
 npm test
 agy plugin validate --strict .
 agy plugin install .

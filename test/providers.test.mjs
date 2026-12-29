@@ -66,3 +66,10 @@ test('provider cancellation and deadline abort requests',async()=>{
   await assert.rejects(request,/cancelled/);
  }finally{clearInterval(keep);}
 });
+test('model selection is restricted to server-configured allowlist and never exposes a key as model',async()=>{
+ const calls=[],registry=new ProviderRegistry({env:{...env,DISPATCHER_OPENAI_MODELS:'mock-alt,test-xai-key'},fetchImpl:async(_url,req)=>{calls.push(JSON.parse(req.body));return json({choices:[{message:{content:'ok'}}]});}});
+ assert.deepEqual(registry.list().find(p=>p.id==='openai').models,['mock-openai','mock-alt']);
+ await registry.advise('openai',{...advice,model:'mock-alt'});assert.equal(calls[0].model,'mock-alt');
+ await assert.rejects(registry.advise('openai',{...advice,model:'unconfigured'}),/allowlist/);
+ assert.equal(calls.length,1);
+});

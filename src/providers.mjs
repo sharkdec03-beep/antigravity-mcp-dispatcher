@@ -33,10 +33,14 @@ export class ProviderRegistry {
     if(!Number.isInteger(maxTokens)||maxTokens<1||maxTokens>8192)throw new Error('Invalid token limit');
     if(!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>120000)throw new Error('Invalid provider timeout');
   }
+  models(d){
+    const configured=[this.env[d.model],...String(this.env[d.model+'S']??'').split(',').map(x=>x.trim())];
+    return [...new Set(configured.filter(x=>validModel(x)&&this.redact(x)===x))].slice(0,20);
+  }
   list(){
     return Object.entries(definitions).map(([id,d])=>{
-      const model=this.env[d.model],configured=validKey(this.env[d.key])&&validModel(model);
-      return {id,label:d.label,configured,model:validModel(model)?model:null,keyVariable:d.key,modelVariable:d.model};
+      const models=this.models(d),model=models[0]??null,configured=validKey(this.env[d.key])&&!!model;
+      return {id,label:d.label,configured,model,models,keyVariable:d.key,modelVariable:d.model};
     });
   }
   redact(text){
@@ -44,10 +48,11 @@ export class ProviderRegistry {
     for(const d of Object.values(definitions)){const k=this.env[d.key];if(validKey(k)&&k.length>=6)s=s.split(k).join('[REDACTED]');}
     return s;
   }
-  async advise(id,{system,prompt,signal}){
+  async advise(id,{system,prompt,signal,model:requestedModel}){
     if(!Object.hasOwn(definitions,id))throw new Error('Unknown provider');
-    const d=definitions[id],model=this.env[d.model],key=this.env[d.key];
-    if(!validKey(key)||!validModel(model))throw new Error(d.label+' is not configured');
+    const d=definitions[id],models=this.models(d),model=requestedModel??models[0],key=this.env[d.key];
+    if(!validKey(key)||!model)throw new Error(d.label+' is not configured');
+    if(!models.includes(model))throw new Error('Model is not in the configured allowlist');
     if(typeof system!=='string'||typeof prompt!=='string'||system.length>4000||prompt.length>48000)throw new Error('Invalid provider input');
     if(this.redact(system)!==system||this.redact(prompt)!==prompt)throw new Error('Provider input contains a configured API key');
     if(signal?.aborted)throw new Error('Provider request cancelled');
